@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
+import { WS_URL } from '../config/env';
 
 export function useWebSockets(workspaceId: string) {
   const [connected, setConnected] = useState(false);
@@ -9,7 +10,7 @@ export function useWebSockets(workspaceId: string) {
   useEffect(() => {
     if (!workspaceId) return;
 
-    const socket = new SockJS('/ws');
+    const socket = new SockJS(WS_URL);
     const client = new Client({
       webSocketFactory: () => socket as any,
       reconnectDelay: 5000,

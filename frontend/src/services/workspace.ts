@@ -1,5 +1,6 @@
 import api from './api';
 import axios from 'axios';
+import { EXECUTE_ENDPOINT } from '../config/env';
 
 export interface Workspace {
   id: string;
@@ -40,7 +41,7 @@ export const workspaceService = {
   },
 
   async executeCode(language: string, code: string, stdin?: string): Promise<ExecutionResult> {
-    const res = await axios.post<ExecutionResult>('/api/execute', { language, code, stdin });
+    const res = await axios.post<ExecutionResult>(EXECUTE_ENDPOINT, { language, code, stdin });
     return res.data;
   }
 };

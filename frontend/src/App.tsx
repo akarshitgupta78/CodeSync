@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -6,13 +6,20 @@ import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import { Dashboard } from './pages/Dashboard';
 import { EditorRoom } from './pages/EditorRoom';
+import { isTokenValid } from './utils/jwt';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated } = useAuth();
-  const token = localStorage.getItem('token');
+  const { isAuthenticated, logout } = useAuth();
   const location = useLocation();
+  const tokenValid = isTokenValid();
 
-  if (!isAuthenticated && !token) {
+  useEffect(() => {
+    if (isAuthenticated && !tokenValid) {
+      logout();
+    }
+  }, [isAuthenticated, tokenValid, logout]);
+
+  if (!isAuthenticated || !tokenValid) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 

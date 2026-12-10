@@ -1,4 +1,5 @@
 import api from './api';
+import { isTokenValid } from '../utils/jwt';
 
 export interface AuthResponse {
   token: string;
@@ -9,7 +10,7 @@ export interface AuthResponse {
 }
 
 export const authService = {
-  async login(usernameOrEmail: string, password: string):Promise<AuthResponse> {
+  async login(usernameOrEmail: string, password: string): Promise<AuthResponse> {
     const res = await api.post<AuthResponse>('/auth/login', { usernameOrEmail, password });
     localStorage.setItem('token', res.data.token);
     localStorage.setItem('user', JSON.stringify(res.data));
@@ -23,13 +24,30 @@ export const authService = {
     return res.data;
   },
 
-  getCurrentUser() {
+  isTokenValid(token?: string | null): boolean {
+    return isTokenValid(token);
+  },
+
+  getCurrentUser(): AuthResponse | null {
     try {
+      const token = localStorage.getItem('token');
+      if (!token || !isTokenValid(token)) {
+        this.logout();
+        return null;
+      }
       const userStr = localStorage.getItem('user');
-      return userStr ? JSON.parse(userStr) : null;
+      if (!userStr) {
+        this.logout();
+        return null;
+      }
+      const parsed = JSON.parse(userStr) as AuthResponse;
+      if (!parsed?.userId || !parsed?.username) {
+        this.logout();
+        return null;
+      }
+      return parsed;
     } catch {
-      localStorage.removeItem('user');
-      localStorage.removeItem('token');
+      this.logout();
       return null;
     }
   },

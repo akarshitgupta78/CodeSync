@@ -4,6 +4,7 @@ import { Awareness, encodeAwarenessUpdate, applyAwarenessUpdate } from 'y-protoc
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { uint8ArrayToBase64, base64ToUint8Array } from '../utils/binary';
+import { API_BASE_URL, WS_URL } from '../config/env';
 
 export interface PresenceUser {
   workspaceId: string;
@@ -63,7 +64,7 @@ export function useYjsProvider(workspaceId: string, username: string, userColor:
 
     // 2. Set up STOMP over SockJS with factory providing a fresh connection per attempt
     const client = new Client({
-      webSocketFactory: () => new SockJS('/ws'),
+      webSocketFactory: () => new SockJS(WS_URL),
       debug: () => {},
       reconnectDelay: 2000,
       heartbeatIncoming: 4000,
@@ -196,7 +197,7 @@ export function useYjsProvider(workspaceId: string, username: string, userColor:
     };
 
     // 1. Fetch initial snapshot and trailing incremental updates from backend FIRST
-    fetch(`/api/workspaces/${workspaceId}/snapshot?docName=main`, {
+    fetch(`${API_BASE_URL}/workspaces/${workspaceId}/snapshot?docName=main`, {
       headers: {
         Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
       },

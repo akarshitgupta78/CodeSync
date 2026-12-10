@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 export const Dashboard: React.FC = () => {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [newWorkspaceName, setNewWorkspaceName] = useState('');
   const [creating, setCreating] = useState(false);
@@ -21,10 +22,12 @@ export const Dashboard: React.FC = () => {
   const fetchWorkspaces = async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const data = await workspaceService.getWorkspaces();
       setWorkspaces(data);
     } catch (err) {
       console.error('Failed to load workspaces:', err);
+      setLoadError('Could not load your workspaces. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -146,6 +149,20 @@ export const Dashboard: React.FC = () => {
             {[1, 2, 3].map((i) => (
               <div key={i} className="h-40 bg-white dark:bg-dark-800 border border-slate-200 dark:border-dark-600 rounded-xl animate-pulse"></div>
             ))}
+          </div>
+        ) : loadError ? (
+          <div className="text-center py-16 border border-dashed border-red-300 dark:border-red-500/40 rounded-2xl bg-red-50/40 dark:bg-red-500/5">
+            <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-3" />
+            <h4 className="text-base font-semibold text-slate-900 dark:text-white">Failed to load workspaces</h4>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
+              {loadError}
+            </p>
+            <button
+              onClick={fetchWorkspaces}
+              className="mt-4 px-4 py-2 bg-accent-blue hover:bg-blue-600 text-white text-xs font-semibold rounded-lg transition"
+            >
+              Retry
+            </button>
           </div>
         ) : workspaces.length === 0 ? (
           <div className="text-center py-16 border border-dashed border-slate-300 dark:border-dark-600 rounded-2xl bg-white/50 dark:bg-dark-800/40">

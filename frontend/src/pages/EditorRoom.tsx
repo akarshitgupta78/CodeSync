@@ -11,6 +11,7 @@ import { workspaceService, Workspace, ExecutionResult } from '../services/worksp
 import * as Y from 'yjs';
 import { Check, FolderX, Plus } from 'lucide-react';
 import { uint8ArrayToBase64 } from '../utils/binary';
+import { API_BASE_URL } from '../config/env';
 
 const COLORS = [
   '#58a6ff', '#3fb950', '#bc8cff', '#d29922', '#f778ba', '#79c0ff', '#56d364'
@@ -73,7 +74,7 @@ export const EditorRoom: React.FC = () => {
         }
         const base64State = uint8ArrayToBase64(state);
 
-        fetch(`/api/workspaces/${workspaceId}/snapshot?docName=main`, {
+        fetch(`${API_BASE_URL}/workspaces/${workspaceId}/snapshot?docName=main`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
