@@ -1,0 +1,54 @@
+services:
+  # 1. Backend Core (REST API, Auth, Workspace Management, STOMP WebSockets)
+  - type: web
+    name: codesync-backend-core
+    runtime: docker
+    rootDir: backend-core
+    dockerfilePath: Dockerfile
+    plan: free
+    healthCheckPath: /api/auth/health
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SPRING_DATASOURCE_URL
+        sync: false # e.g. jdbc:postgresql://<host>:5432/<db>?sslmode=require
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: SPRING_DATA_MONGODB_URI
+        sync: false # e.g. mongodb+srv://<user>:<pass>@cluster.mongodb.net/codesync_docs
+      - key: SPRING_DATA_REDIS_URL
+        sync: false # e.g. rediss://default:<pass>@<host>:<port>
+
+  # 2. Execution Engine (Runs Python & Node.js in local subprocess fallback on Render)
+  - type: web
+    name: codesync-execution-engine
+    runtime: docker
+    rootDir: execution-engine
+    dockerfilePath: Dockerfile
+    plan: free
+    healthCheckPath: /api/execute/health
+
+  # 3. Frontend SPA (Render Static Site)
+  - type: web
+    name: codesync-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_BACKEND_URL
+        fromService:
+          type: web
+          name: codesync-backend-core
+          property: host
+      - key: VITE_EXECUTION_URL
+        fromService:
+          type: web
+          name: codesync-execution-engine
+          property: host
