@@ -43,12 +43,6 @@ services:
         destination: /index.html
     envVars:
       - key: VITE_BACKEND_URL
-        fromService:
-          type: web
-          name: codesync-backend-core
-          property: host
+        sync: false # Set to your codesync-backend-core public URL (e.g. https://codesync-backend-core-xxxx.onrender.com)
       - key: VITE_EXECUTION_URL
-        fromService:
-          type: web
-          name: codesync-execution-engine
-          property: host
+        sync: false # Set to your codesync-execution-engine public URL (e.g. https://codesync-execution-engine-xxxx.onrender.com)
