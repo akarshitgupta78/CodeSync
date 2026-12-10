@@ -284,7 +284,7 @@ export const Register: React.FC = () => {
                     required
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="e.g. akarshit"
+                    placeholder="e.g. dev_sarah"
                     className="w-full pl-10 pr-3.5 py-2.5 bg-transparent rounded-xl text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none transition"
                   />
                 </div>
@@ -306,7 +306,7 @@ export const Register: React.FC = () => {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
+                    placeholder="e.g. sarah@example.com"
                     className="w-full pl-10 pr-3.5 py-2.5 bg-transparent rounded-xl text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none transition"
                   />
                 </div>
