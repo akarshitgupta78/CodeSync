@@ -12,7 +12,7 @@ RUN mvn clean package -DskipTests
 FROM eclipse-temurin:21-jre-alpine
 
 # Install docker-cli for containerized sandboxing and python/nodejs for local fallback
-RUN apk add --no-cache docker-cli python3 nodejs
+RUN apk add --no-cache docker-cli python3 nodejs && ln -sf /usr/bin/python3 /usr/bin/python
 
 WORKDIR /app
 

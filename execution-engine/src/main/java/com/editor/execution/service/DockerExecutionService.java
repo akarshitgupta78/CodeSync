@@ -129,7 +129,8 @@ public class DockerExecutionService {
             if ("python".equals(lang) || "py".equals(lang)) {
                 tempFile = Files.createTempFile("codesync_run_", ".py");
                 Files.writeString(tempFile, request.getCode());
-                processBuilder = new ProcessBuilder("python", tempFile.toString());
+                String pythonCmd = Files.exists(Path.of("/usr/bin/python3")) ? "python3" : "python";
+                processBuilder = new ProcessBuilder(pythonCmd, tempFile.toString());
             } else if ("javascript".equals(lang) || "js".equals(lang) || "node".equals(lang)) {
                 tempFile = Files.createTempFile("codesync_run_", ".js");
                 Files.writeString(tempFile, request.getCode());
