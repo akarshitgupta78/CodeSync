@@ -10,8 +10,8 @@
 [![Docker](https://img.shields.io/badge/Docker-Production%20Ready-2496ED.svg)](https://www.docker.com/)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-46E3B7.svg?logo=render)](https://codesync-jst1.onrender.com)
 
-> **🌐 Live Deployment:** **[https://codesync-jst1.onrender.com](https://codesync-jst1.onrender.com)**  
-> *(Hosted on Render's free tier — the first login/request after 15 minutes of inactivity may take ~30–60 seconds while the backend spins up.)*
+> **🌐 Live Demo:** **[https://codesync-jst1.onrender.com](https://codesync-jst1.onrender.com)**  
+> *(Hosted on Render's free tier — the frontend automatically pings both backend services on page load to wake them early; the very first request after 15 minutes of inactivity can still take ~30–60 seconds.)*
 
 **CodeSync** is a cloud-native, real-time collaborative code editor and execution platform. It allows developers across the globe to write, review, and execute code simultaneously in a unified document with zero merge conflicts, sub-millisecond local latency, and sandboxed containerized code execution.
 
@@ -54,18 +54,13 @@ Simultaneous multi-client code editing powered by Monaco Editor and Yjs CRDTs, w
 
 ## ⚡ Key Features
 
-* **Conflict-Free Real-Time Editing:** Leverages **Yjs** Conflict-Free Replicated Data Types (CRDTs). Keystrokes merge mathematically on the client without expensive operational transformations (OT) or server-side AST diffing.
-* **Deterministic Hydration & Zero State Loss:** Database snapshots load first via REST, and WebSocket synchronization handshakes execute sequentially, eliminating race conditions and preventing uninitialized state overwrites.
-* **Cross-Platform & Mobile Virtual Keyboard Support:** Strictly enforces uniform `LF` (`\n`) line endings across Windows, Linux, Android, and iOS. Tames mobile IME and Gboard virtual keyboards to prevent phantom line splits or double newlines.
-* **Live Presence & Deduplicated Collaborator Avatars:** Real-time collaborator badges with active presence tracking, deduplicating multi-tab sessions cleanly.
-* **Dual Database Architecture:**
-  * **PostgreSQL 16:** Relational metadata (Users, Workspaces, Role-based permissions).
-  * **MongoDB 7:** High-frequency unstructured writes (periodic merged CRDT binary snapshots and incremental delta logs with automatic pruning).
-* **Multi-Node Cluster Scaling:** Uses a **Redis Pub/Sub backplane** to synchronize WebSocket events seamlessly across multiple backend instances.
-* **High-Throughput WebSocket Transport:** Scaled Spring WebSocket frames up to **1MB** and send buffers to **2MB** to support heavy concurrent typing sessions without dropped frames.
-* **Sandboxed Code Execution Engine:** Safely runs arbitrary user code (Python 3, JavaScript/Node.js) inside ephemeral, resource-constrained Docker containers with complete network isolation (`--network none`) and output buffer draining guarantees.
-* **Modern VS Code Experience:** Integrated with **Monaco Editor**, syntax highlighting, smooth scrolling, and dynamic **Dark / Light theme** toggling.
-* **One-Click Deployment:** Fully containerized multi-tier setup with root `docker-compose.yml`, Nginx reverse proxy, and environment-driven configuration.
+* **Conflict-Free Real-Time Editing:** Powered by **Yjs** CRDTs + **Monaco Editor** so concurrent edits merge deterministically on the client with zero merge conflicts.
+* **Deterministic Hydration:** Loads persisted base snapshots and incremental delta logs from MongoDB via REST before activating the STOMP WebSocket sync handshake.
+* **Cross-Platform & Mobile Input Support:** Enforces uniform `LF` (`\n`) line endings across desktop and mobile browsers, avoiding mobile IME double-newline issues.
+* **JWT Auth & Instant Room Sharing:** Stateless 24-hour JWT authentication (with client-side expiration checks and automatic session cleanup) plus one-click room invite links.
+* **Polyglot Persistence & Presence:** **PostgreSQL 16** for users, workspaces, and RBAC; **MongoDB 7** for CRDT binary snapshots and update logs; **Redis 7** for presence and cluster pub/sub.
+* **Code Execution Engine:** Runs Python 3 and Node.js in isolated Docker containers (`--network none`, 256 MB RAM, 10s timeout) locally, with automatic timed subprocess fallback in environments without a Docker socket (e.g., Render).
+* **Light / Dark Theme & Early Cold-Start Warm-Up:** Adaptive IDE themes plus automatic background `/health` pings on page load for fast cloud wakeups.
 
 ---
 
@@ -157,46 +152,44 @@ CodeSync/
 │       └── login-auth.jpg
 │
 ├── frontend/                     # React 18 + TypeScript + Tailwind CSS UI
-│   ├── Dockerfile                # Multi-stage production build (Node 20 -> Nginx Alpine)
+│   ├── Dockerfile                # Multi-stage non-root build (Node 20 -> Nginx Alpine :8080)
 │   ├── nginx.conf                # Reverse proxy for static assets, /api, and /ws
 │   ├── src/
-│   │   ├── assets/               # Light/Dark themes and Monaco styling
-│   │   ├── components/           
-│   │   │   ├── editor/           # Monaco Editor & Yjs binding (CodeEditor.tsx)
-│   │   │   ├── workspace/        # ActiveUsersList, ExecutionPanel
-│   │   │   └── common/           # Navbar, Button, Modal, Loader
+│   │   ├── assets/               # Light/Dark themes and styling
+│   │   ├── components/           # editor/, workspace/, common/
+│   │   ├── config/env.ts         # Environment-driven API, WS, and execution URLs
 │   │   ├── context/              # AuthContext & ThemeContext
-│   │   ├── hooks/                # useYjsProvider (STOMP + CRDT state sync)
-│   │   ├── utils/                # binary.ts (chunked base64 & Uint8Array conversions)
-│   │   ├── services/             # Axios API services (auth, workspace)
+│   │   ├── hooks/                # useYjsProvider, useBackendWarmup
+│   │   ├── utils/                # binary.ts, jwt.ts
+│   │   ├── services/             # Axios API services (api, auth, workspace)
 │   │   ├── pages/                # Dashboard, EditorRoom, Login, Register
-│   │   ├── App.tsx               # Main routing & protected routes
+│   │   ├── App.tsx               # Routing, auth guard, and service warm-up
 │   │   └── main.tsx              # React DOM entrypoint
 │   └── package.json
 │
 ├── backend-core/                 # Main Spring Boot 3.4.3 Application (Port 8082)
-│   ├── Dockerfile                # Multi-stage container build (Temurin 21)
+│   ├── Dockerfile                # Multi-stage non-root build (Temurin 21)
 │   ├── src/main/java/com/editor/core/
-│   │   ├── config/               # WebSocketConfig, SecurityConfig, RedisConfig
+│   │   ├── config/               # WebSocketConfig, SecurityConfig, RedisConfig, GlobalExceptionHandler
 │   │   ├── controller/           # AuthController, WorkspaceController
 │   │   ├── websocket/            # DocumentSyncHandler, WebSocketEventListener
 │   │   ├── service/              # AuthService, WorkspaceService, DocumentSyncService
 │   │   ├── repository/           # PostgreSQL JPA & MongoDB Repositories
-│   │   ├── model/                # JPA entities (User, Workspace) & Mongo Documents
+│   │   ├── model/                # JPA entities & Mongo Documents
 │   │   ├── dto/                  # Request & response payloads
 │   │   └── security/             # JwtTokenProvider, JwtAuthenticationFilter
 │   └── src/main/resources/
-│       └── application.yml       # PostgreSQL, MongoDB, Redis, JWT config
+│       └── application.yml       # PostgreSQL, MongoDB, Redis, JWT, and PORT config
 │
-├── execution-engine/             # Isolated Code Runner Service (Port 8081)
-│   ├── Dockerfile                # Container build with Docker CLI and runtime dependencies
+├── execution-engine/             # Code Runner Service (Port 8081)
+│   ├── Dockerfile                # Non-root container build with Docker CLI, Python 3, Node.js
 │   ├── src/main/java/com/editor/execution/
 │   │   ├── config/               # DockerClientConfig (docker-java SDK)
-│   │   ├── controller/           # /api/execute endpoint
-│   │   ├── service/              # DockerExecutionService (sandboxed container runner)
+│   │   ├── controller/           # /api/execute & /api/execute/health endpoints
+│   │   ├── service/              # DockerExecutionService (Docker + timed subprocess fallback)
 │   │   └── dto/                  # ExecutionRequest & ExecutionResult
 │   └── src/main/resources/
-│       └── application.yml       # Memory limits, timeout quotas
+│       └── application.yml       # Dynamic PORT, memory limits, timeout quotas
 │
 └── infrastructure/               # Database initialization scripts
     └── init-scripts/             
@@ -237,14 +230,21 @@ Open **`http://localhost`** (or your server's public IP) in your browser!
 
 ## ☁️ Cloud Deployment (Render Blueprint)
 
-CodeSync includes a [render.yaml](./render.yaml) Blueprint for deploying on **Render**:
-- **`codesync`** (Static Site — `frontend/`)
-- **`codesync-backend-core`** (Docker Web Service — `backend-core/`)
-- **`codesync-execution-engine`** (Docker Web Service — `execution-engine/`, runs Python & Node.js via subprocess fallback)
+CodeSync includes a [render.yaml](./render.yaml) Blueprint configured for **Singapore** (`region: singapore`) alongside Neon PostgreSQL, MongoDB Atlas, and Render Key Value (Redis):
 
-### Environment Variables Required
-- On **`codesync-backend-core`**: `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` (PostgreSQL / Neon), `SPRING_DATA_MONGODB_URI` (MongoDB Atlas), `SPRING_DATA_REDIS_URL` (Render Key Value / Redis), and `JWT_SECRET` (auto-generated by Render).
-- On **`codesync`** (Static Site): `VITE_BACKEND_URL` and `VITE_EXECUTION_URL` pointing to the public `https://*.onrender.com` URLs of `codesync-backend-core` and `codesync-execution-engine`.
+- **`codesync`** — Static Site (`frontend/`)
+- **`codesync-backend-core`** — Docker Web Service (`backend-core/`, health check `/api/auth/health`)
+- **`codesync-execution-engine`** — Docker Web Service (`execution-engine/`, health check `/api/execute/health`)
+
+### Required Environment Variables
+- **`codesync-backend-core`**:
+  - `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` *(PostgreSQL / Neon)*
+  - `SPRING_DATA_MONGODB_URI` *(MongoDB Atlas)*
+  - `SPRING_DATA_REDIS_URL` *(Render Key Value / Redis)*
+  - `JWT_SECRET` *(auto-generated by Render)*
+  - `JPA_DDL_AUTO` *(`update` on first deploy to create tables, `none` afterwards for faster cold starts)*
+- **`codesync`** (Static Site):
+  - `VITE_BACKEND_URL` and `VITE_EXECUTION_URL` pointing to the public `https://*.onrender.com` URLs of `codesync-backend-core` and `codesync-execution-engine`.
 
 Live instance: **[https://codesync-jst1.onrender.com](https://codesync-jst1.onrender.com)**
 
@@ -291,6 +291,7 @@ Open **[http://localhost:3000](http://localhost:3000)** in your browser!
 #### Authentication (`/api/auth`)
 | Method | Endpoint | Description | Auth Required |
 | :--- | :--- | :--- | :--- |
+| `GET` | `/api/auth/health` | Health check & cold-start warm-up | No |
 | `POST` | `/api/auth/register` | Create a new user account | No |
 | `POST` | `/api/auth/login` | Authenticate and receive JWT token | No |
 | `GET` | `/api/auth/me` | Fetch details of the authenticated user | Yes |
@@ -308,6 +309,7 @@ Open **[http://localhost:3000](http://localhost:3000)** in your browser!
 #### Remote Code Execution (`/api/execute`)
 | Method | Endpoint | Payload | Response |
 | :--- | :--- | :--- | :--- |
+| `GET` | `/api/execute/health` | — | `"Execution Engine is running on port 8081"` |
 | `POST` | `/api/execute` | `{ "language": "python", "code": "print('hello')" }` | `{ "stdout": "hello\n", "exitCode": 0, "executionTimeMs": 120 }` |
 
 ### STOMP WebSocket Topics
@@ -327,24 +329,21 @@ Open **[http://localhost:3000](http://localhost:3000)** in your browser!
 
 ## 🛡 Sandbox Security Model
 
-Executing arbitrary user-submitted code introduces severe Remote Code Execution (RCE) risks. CodeSync enforces multiple layers of sandboxing:
+When running with a Docker socket (local / self-hosted Docker Compose), `execution-engine` runs each execution inside an ephemeral container:
+1. **No Network Access:** `networkMode("none")` prevents outbound requests and internal network probing.
+2. **Memory & Swap Caps:** Capped at **256 MB** memory and **256 MB** swap.
+3. **Strict Timeout:** Terminates executions exceeding **10 seconds**.
+4. **Auto-Cleanup:** Ephemeral containers are removed automatically (`withAutoRemove(true)`).
 
-1. **Network Mode:** Explicitly set to `networkMode("none")`. Containers cannot make external HTTP requests, scrape internal networks, or participate in outbound DDoS attacks.
-2. **Memory Limits:** Containers are capped at **256MB** memory and 256MB swap to protect the host against memory exhaustion exploits.
-3. **Execution Timeouts:** Strict enforcement of a **10-second timeout**. Long-running loops or fork-bombs are killed automatically.
-4. **Lifecycle Cleanup & Stream Draining:** Containers run with `withAutoRemove(true)` and log streams are fully drained before returning execution results.
+*(In cloud hosts without a Docker socket, such as Render, it automatically falls back to a 10-second timed local subprocess for Python 3 and Node.js.)*
 
 ---
 
 ## 👥 Multi-User Collaboration Testing
 
-To test real-time collaboration across multiple devices or browser sessions:
-1. Open **[https://codesync-jst1.onrender.com](https://codesync-jst1.onrender.com)** (or [http://localhost:3000](http://localhost:3000) locally) in **Google Chrome**.
-2. Register an account (e.g., `alice`) and create a workspace.
-3. Click the **"Share Room"** button in the navbar to copy the direct room link.
-4. Open a second browser (or mobile phone browser connected over network).
-5. Register a second account (e.g., `bob`) and join the room link.
-6. Watch both users type simultaneously—keystrokes, remote carets, and active collaborator badges sync instantaneously with zero merge conflicts!
+1. Open **[https://codesync-jst1.onrender.com](https://codesync-jst1.onrender.com)** (or [http://localhost:3000](http://localhost:3000) locally) in two separate browsers/incognito sessions.
+2. Register `alice` in session 1, create a workspace, and click **Share Room** to copy the room link.
+3. Register `bob` in session 2 and open the room link—edits, live presence, and code execution sync in real time.
 
 ---
 
