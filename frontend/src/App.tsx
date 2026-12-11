@@ -7,6 +7,7 @@ import { Register } from './pages/Register';
 import { Dashboard } from './pages/Dashboard';
 import { EditorRoom } from './pages/EditorRoom';
 import { isTokenValid } from './utils/jwt';
+import { warmUpServices } from './hooks/useBackendWarmup';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated, logout } = useAuth();
@@ -27,6 +28,19 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 };
 
 export default function App() {
+  useEffect(() => {
+    warmUpServices();
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        warmUpServices();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, []);
+
   return (
     <ThemeProvider>
       <AuthProvider>
