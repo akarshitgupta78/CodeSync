@@ -146,7 +146,7 @@ export const EditorRoom: React.FC = () => {
   };
 
   const handleShare = () => {
-    navigator.clipboard.writeText(window.location.href);
+    void navigator.clipboard.writeText(window.location.href).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -220,11 +220,11 @@ export const EditorRoom: React.FC = () => {
 
                 <form onSubmit={handleCreateWorkspace}>
                   <div className="mb-4">
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Workspace Name</label>
+                    <label htmlFor="room-workspace-name" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Workspace Name</label>
                     <input
+                      id="room-workspace-name"
                       type="text"
                       required
-                      autoFocus
                       placeholder="e.g. Distributed Algorithm Solver"
                       value={newWorkspaceName}
                       onChange={(e) => setNewWorkspaceName(e.target.value)}

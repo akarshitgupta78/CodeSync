@@ -95,14 +95,16 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({ doc, awareness, language
 
     // Force Monaco to remeasure glyph widths once custom fonts load
     if (document.fonts) {
-      document.fonts.ready.then(() => {
-        try {
-          monaco.editor.remeasureFonts();
-          editor.layout();
-        } catch (e) {
-          // ignore
-        }
-      });
+      document.fonts.ready
+        .then(() => {
+          try {
+            monaco.editor.remeasureFonts();
+            editor.layout();
+          } catch {
+            // ignore
+          }
+        })
+        .catch(() => {});
     }
   };
 

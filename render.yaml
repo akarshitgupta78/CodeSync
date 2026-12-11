@@ -3,11 +3,14 @@ services:
   - type: web
     name: codesync-backend-core
     runtime: docker
+    region: singapore
     rootDir: backend-core
     dockerfilePath: Dockerfile
     plan: free
     healthCheckPath: /api/auth/health
     envVars:
+      - key: JPA_DDL_AUTO
+        value: none # Tables already exist in Neon; change to 'update' if schema changes
       - key: JWT_SECRET
         generateValue: true
       - key: SPRING_DATASOURCE_URL
@@ -25,6 +28,7 @@ services:
   - type: web
     name: codesync-execution-engine
     runtime: docker
+    region: singapore
     rootDir: execution-engine
     dockerfilePath: Dockerfile
     plan: free

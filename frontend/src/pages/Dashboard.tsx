@@ -34,7 +34,7 @@ export const Dashboard: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchWorkspaces();
+    void fetchWorkspaces();
   }, []);
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -183,7 +183,15 @@ export const Dashboard: React.FC = () => {
             {workspaces.map((ws) => (
               <div
                 key={ws.id}
+                role="button"
+                tabIndex={0}
                 onClick={() => navigate(`/workspace/${ws.id}`)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    navigate(`/workspace/${ws.id}`);
+                  }
+                }}
                 className="group relative bg-white dark:bg-dark-800 hover:bg-slate-50 dark:hover:bg-dark-700 border border-slate-200 dark:border-dark-600 hover:border-accent-blue/50 rounded-xl p-5 cursor-pointer transition shadow-sm hover:shadow-md dark:shadow-md dark:hover:shadow-xl flex flex-col justify-between"
               >
                 <div>
@@ -242,11 +250,11 @@ export const Dashboard: React.FC = () => {
 
               <form onSubmit={handleCreate}>
                 <div className="mb-4">
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Workspace Name</label>
+                  <label htmlFor="dashboard-workspace-name" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Workspace Name</label>
                   <input
+                    id="dashboard-workspace-name"
                     type="text"
                     required
-                    autoFocus
                     placeholder="e.g. Distributed Algorithm Solver"
                     value={newWorkspaceName}
                     onChange={(e) => setNewWorkspaceName(e.target.value)}

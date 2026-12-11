@@ -15,9 +15,13 @@ export interface PresenceUser {
 export function useYjsProvider(workspaceId: string, username: string, userColor: string) {
   // Generate a unique session ID per tab/client instance so multiple tabs or users never self-ignore or drop
   const clientSessionId = useMemo(() => {
-    return typeof crypto !== 'undefined' && crypto.randomUUID
-      ? crypto.randomUUID()
-      : `client-${Math.random().toString(36).substring(2, 11)}-${Date.now()}`;
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    const bytes = new Uint8Array(12);
+    crypto.getRandomValues(bytes);
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    return `client-${hex}-${Date.now()}`;
   }, []);
 
   // Manage Y.Doc and Awareness scoped per workspaceId safely without state tears

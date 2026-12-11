@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useBackendWarmup } from '../hooks/useBackendWarmup';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { 
   Code2, 
@@ -28,6 +29,7 @@ export const Register: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const wakingUp = useBackendWarmup(loading);
 
   // Typing animation state for the code teaser
   const [code, setCode] = useState('');
@@ -271,7 +273,7 @@ export const Register: React.FC = () => {
             
             {/* Username Input with Micro-Interaction Glowing Gradient on Focus */}
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label htmlFor="register-username" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Username
               </label>
               <div className="relative group/field rounded-xl p-[1px] transition-all duration-300 bg-transparent focus-within:bg-gradient-to-r focus-within:from-blue-500 focus-within:via-indigo-500 focus-within:to-violet-500 focus-within:shadow-[0_0_20px_rgba(99,102,241,0.25)]">
@@ -280,6 +282,7 @@ export const Register: React.FC = () => {
                     <User className="w-4 h-4" />
                   </div>
                   <input
+                    id="register-username"
                     type="text"
                     required
                     value={username}
@@ -293,7 +296,7 @@ export const Register: React.FC = () => {
 
             {/* Email Input with Micro-Interaction Glowing Gradient on Focus */}
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label htmlFor="register-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Email Address
               </label>
               <div className="relative group/field rounded-xl p-[1px] transition-all duration-300 bg-transparent focus-within:bg-gradient-to-r focus-within:from-blue-500 focus-within:via-indigo-500 focus-within:to-violet-500 focus-within:shadow-[0_0_20px_rgba(99,102,241,0.25)]">
@@ -302,6 +305,7 @@ export const Register: React.FC = () => {
                     <Mail className="w-4 h-4" />
                   </div>
                   <input
+                    id="register-email"
                     type="email"
                     required
                     value={email}
@@ -315,7 +319,7 @@ export const Register: React.FC = () => {
 
             {/* Password Input with Micro-Interaction Glowing Gradient on Focus */}
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label htmlFor="register-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Password
               </label>
               <div className="relative group/field rounded-xl p-[1px] transition-all duration-300 bg-transparent focus-within:bg-gradient-to-r focus-within:from-blue-500 focus-within:via-indigo-500 focus-within:to-violet-500 focus-within:shadow-[0_0_20px_rgba(99,102,241,0.25)]">
@@ -324,6 +328,7 @@ export const Register: React.FC = () => {
                     <KeyRound className="w-4 h-4" />
                   </div>
                   <input
+                    id="register-password"
                     type={showPassword ? 'text' : 'password'}
                     required
                     minLength={6}
@@ -355,6 +360,12 @@ export const Register: React.FC = () => {
               <span>{loading ? 'Creating Account...' : 'Get Started'}</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </button>
+
+            {wakingUp && (
+              <p className="text-center text-xs text-slate-500 dark:text-slate-400 animate-pulse pt-1">
+                Waking up server from sleep — first request may take up to a minute...
+              </p>
+            )}
           </form>
 
           {/* Bottom Sign In Link */}

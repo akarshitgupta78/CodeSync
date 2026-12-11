@@ -16,7 +16,11 @@ RUN apk add --no-cache docker-cli python3 nodejs && ln -sf /usr/bin/python3 /usr
 
 WORKDIR /app
 
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+
 COPY --from=builder /app/target/execution-engine-0.0.1-SNAPSHOT.jar app.jar
+
+USER appuser
 
 EXPOSE 8081
 

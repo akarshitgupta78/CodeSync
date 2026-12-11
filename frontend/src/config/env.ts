@@ -1,5 +1,8 @@
 const normalizeOrigin = (raw?: string): string => {
-  const trimmed = (raw || '').trim().replace(/\/+$/, '');
+  let trimmed = (raw || '').trim();
+  while (trimmed.endsWith('/')) {
+    trimmed = trimmed.slice(0, -1);
+  }
   if (!trimmed) return '';
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   // Render host properties omit the scheme; default to HTTPS in production
