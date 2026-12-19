@@ -6,10 +6,11 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 
 interface NavbarProps {
   workspaceName?: string;
+  roomCode?: string;
   onShare?: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ workspaceName, onShare }) => {
+export const Navbar: React.FC<NavbarProps> = ({ workspaceName, roomCode, onShare }) => {
   const { user, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
@@ -59,6 +60,12 @@ export const Navbar: React.FC<NavbarProps> = ({ workspaceName, onShare }) => {
           <div className="flex items-center gap-2 pl-3 border-l border-slate-200 dark:border-dark-600 text-sm">
             <span className="text-slate-500 dark:text-slate-400">Workspace:</span>
             <span className="font-semibold text-slate-800 dark:text-slate-100">{workspaceName}</span>
+            {roomCode && (
+              <div className="flex items-center gap-2 pl-3 border-l border-slate-200 dark:border-dark-600 text-sm">
+                <span className="text-slate-500 dark:text-slate-400">Room Code :</span>
+                <span className="font-mono font-semibold text-slate-800 dark:text-slate-100">{roomCode}</span>
+              </div>
+            )}
           </div>
         )}
       </div>
