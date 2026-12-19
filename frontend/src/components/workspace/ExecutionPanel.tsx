@@ -1,5 +1,5 @@
-import React from 'react';
-import { Play, Terminal, Clock, CheckCircle2, AlertTriangle, XCircle, RotateCcw } from 'lucide-react';
+import React, { useState } from 'react';
+import { Play, Terminal, Clock, CheckCircle2, AlertTriangle, XCircle, RotateCcw, ChevronUp, ChevronDown } from 'lucide-react';
 import { ExecutionResult } from '../../services/workspace';
 
 interface ExecutionPanelProps {
@@ -19,10 +19,21 @@ export const ExecutionPanel: React.FC<ExecutionPanelProps> = ({
   onLanguageChange,
   onClear,
 }) => {
+  const [isCollapsed, setIsCollapsed] = useState(false);
+
+  const handleRunClick = () => {
+    if (isCollapsed) {
+      setIsCollapsed(false);
+    }
+    onRun();
+  };
+
   return (
-    <div className="h-64 border-t border-slate-200 dark:border-dark-600 bg-white dark:bg-dark-900 flex flex-col transition-colors">
+    <div
+      className={`${isCollapsed ? 'h-10' : 'h-64'} border-t border-slate-200 dark:border-dark-600 bg-white dark:bg-dark-900 flex flex-col transition-[height,background-color] duration-200 shrink-0`}
+    >
       {/* Top action bar */}
-      <div className="h-10 bg-slate-100 dark:bg-dark-800 border-b border-slate-200 dark:border-dark-600 px-4 flex items-center justify-between transition-colors">
+      <div className="h-10 shrink-0 bg-slate-100 dark:bg-dark-800 border-b border-slate-200 dark:border-dark-600 px-4 flex items-center justify-between transition-colors">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
             <Terminal className="w-3.5 h-3.5 text-accent-blue" />
@@ -77,17 +88,29 @@ export const ExecutionPanel: React.FC<ExecutionPanelProps> = ({
           </button>
 
           <button
-            onClick={onRun}
+            type="button"
+            onClick={handleRunClick}
             disabled={isRunning}
             className="flex items-center gap-1.5 px-3 py-1 bg-accent-green/20 hover:bg-accent-green/30 text-accent-green border border-accent-green/40 rounded text-xs font-semibold transition disabled:opacity-50"
           >
             <Play className={`w-3.5 h-3.5 fill-current ${isRunning ? 'animate-pulse' : ''}`} />
             {isRunning ? 'Running...' : 'Run Code'}
           </button>
+
+          <button
+            type="button"
+            onClick={() => setIsCollapsed((prev) => !prev)}
+            title={isCollapsed ? 'Expand Terminal' : 'Collapse Terminal'}
+            aria-label={isCollapsed ? 'Expand Terminal' : 'Collapse Terminal'}
+            className="p-1 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 rounded hover:bg-slate-200 dark:hover:bg-dark-700 transition"
+          >
+            {isCollapsed ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </button>
         </div>
       </div>
 
       {/* Console output display - adaptive light/dark */}
+      {!isCollapsed && (
       <div className="flex-1 p-4 font-mono text-xs overflow-y-auto bg-slate-50 dark:bg-dark-900 text-slate-800 dark:text-slate-100 selection:bg-accent-blue/20 transition-colors">
         {isRunning && (
           <div className="text-slate-500 dark:text-slate-400 flex items-center gap-2 animate-pulse">
@@ -113,6 +136,7 @@ export const ExecutionPanel: React.FC<ExecutionPanelProps> = ({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 };
