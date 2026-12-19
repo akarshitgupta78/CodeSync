@@ -259,7 +259,7 @@ export const EditorRoom: React.FC = () => {
 
   return (
     <div className="h-screen bg-slate-50 dark:bg-dark-900 flex flex-col overflow-hidden transition-colors">
-      <Navbar workspaceName={workspace?.name} onShare={handleShare} />
+      <Navbar workspaceName={workspace?.name} roomCode={workspace?.id} onShare={handleShare} />
 
       {/* Workspace Header Toolbar */}
       <div className="h-10 bg-white dark:bg-dark-800/90 border-b border-slate-200 dark:border-dark-600 px-4 flex items-center justify-between transition-colors">
