@@ -8,6 +8,7 @@
 [![Monaco Editor](https://img.shields.io/badge/Monaco%20Editor-0.52-informational.svg)](https://microsoft.github.io/monaco-editor/)
 [![Yjs](https://img.shields.io/badge/CRDT-Yjs%2013-blueviolet.svg)](https://yjs.dev/)
 [![Docker](https://img.shields.io/badge/Docker-Production%20Ready-2496ED.svg)](https://www.docker.com/)
+[![CI](https://github.com/akarshitgupta78/CodeSync/actions/workflows/ci.yml/badge.svg)](https://github.com/akarshitgupta78/CodeSync/actions/workflows/ci.yml)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-46E3B7.svg?logo=render)](https://codesync-jst1.onrender.com)
 
 > **🌐 Live Demo:** **[https://codesync-jst1.onrender.com](https://codesync-jst1.onrender.com)**  
@@ -28,6 +29,7 @@
 - [Local Development Setup](#-local-development-setup)
 - [API & WebSocket Specifications](#-api--websocket-specifications)
 - [Sandbox Security Model](#-sandbox-security-model)
+- [Testing, Benchmarks & CI](#-testing-benchmarks--ci)
 - [Multi-User Collaboration Testing](#-multi-user-collaboration-testing)
 - [License](#-license)
 
@@ -60,7 +62,7 @@ Simultaneous multi-client code editing powered by Monaco Editor and Yjs CRDTs, w
 * **JWT Auth & Instant Room Sharing:** Stateless 24-hour JWT authentication (with client-side expiration checks and automatic session cleanup) plus one-click room invite links.
 * **Polyglot Persistence & Presence:** **PostgreSQL 16** for users, workspaces, and RBAC; **MongoDB 7** for CRDT binary snapshots and update logs; **Redis 7** for presence and cluster pub/sub.
 * **Code Execution Engine:** Runs Python 3 and Node.js in isolated Docker containers (`--network none`, 256 MB RAM, 10s timeout) locally, with automatic timed subprocess fallback in environments without a Docker socket (e.g., Render).
-* **Light / Dark Theme & Early Cold-Start Warm-Up:** Adaptive IDE themes plus automatic background `/health` pings on page load for fast cloud wakeups.
+* **Light / Dark Theme & IDE Controls:** Adaptive IDE themes, collapsible terminal output panel, plain room code display in the workspace navbar, and automatic background `/health` pings on page load for fast cloud wakeups.
 
 ---
 
@@ -141,6 +143,7 @@ flowchart TD
 
 ```
 CodeSync/
+├── .github/workflows/ci.yml      # GitHub Actions CI (backend, execution-engine, frontend)
 ├── docker-compose.yml            # Complete 6-service production orchestration
 ├── render.yaml                   # Render Blueprint (Static Site + Docker Web Services)
 ├── .env.example                  # Environment configuration template
@@ -156,7 +159,7 @@ CodeSync/
 │   ├── nginx.conf                # Reverse proxy for static assets, /api, and /ws
 │   ├── src/
 │   │   ├── assets/               # Light/Dark themes and styling
-│   │   ├── components/           # editor/, workspace/, common/
+│   │   ├── components/           # auth/, editor/, workspace/, common/
 │   │   ├── config/env.ts         # Environment-driven API, WS, and execution URLs
 │   │   ├── context/              # AuthContext & ThemeContext
 │   │   ├── hooks/                # useYjsProvider, useBackendWarmup
@@ -178,8 +181,9 @@ CodeSync/
 │   │   ├── model/                # JPA entities & Mongo Documents
 │   │   ├── dto/                  # Request & response payloads
 │   │   └── security/             # JwtTokenProvider, JwtAuthenticationFilter
-│   └── src/main/resources/
-│       └── application.yml       # PostgreSQL, MongoDB, Redis, JWT, and PORT config
+│   ├── src/main/resources/
+│   │   └── application.yml       # PostgreSQL, MongoDB, Redis, JWT, and PORT config
+│   └── src/test/java/            # JUnit 5 unit tests & STOMP WebSocket benchmark
 │
 ├── execution-engine/             # Code Runner Service (Port 8081)
 │   ├── Dockerfile                # Non-root container build with Docker CLI, Python 3, Node.js
@@ -188,8 +192,9 @@ CodeSync/
 │   │   ├── controller/           # /api/execute & /api/execute/health endpoints
 │   │   ├── service/              # DockerExecutionService (Docker + timed subprocess fallback)
 │   │   └── dto/                  # ExecutionRequest & ExecutionResult
-│   └── src/main/resources/
-│       └── application.yml       # Dynamic PORT, memory limits, timeout quotas
+│   ├── src/main/resources/
+│   │   └── application.yml       # Dynamic PORT, memory limits, timeout quotas
+│   └── src/test/java/            # JUnit 5 unit tests & parallel execution benchmark
 │
 └── infrastructure/               # Database initialization scripts
     └── init-scripts/             
@@ -336,6 +341,30 @@ When running with a Docker socket (local / self-hosted Docker Compose), `executi
 4. **Auto-Cleanup:** Ephemeral containers are removed automatically (`withAutoRemove(true)`).
 
 *(In cloud hosts without a Docker socket, such as Render, it automatically falls back to a 10-second timed local subprocess for Python 3 and Node.js.)*
+
+---
+
+## 🧪 Testing, Benchmarks & CI
+
+GitHub Actions ([.github/workflows/ci.yml](./.github/workflows/ci.yml)) runs all backend tests, execution engine tests, and the frontend production build on every push and pull request to `main`.
+
+### Run Locally
+```powershell
+# Backend Core (14 JUnit 5 tests)
+cd backend-core; .\mvnw.cmd test
+
+# Execution Engine (6 JUnit 5 tests)
+cd execution-engine; .\mvnw.cmd test
+
+# Frontend (TypeScript check + Vite build)
+cd frontend; npm run build
+```
+
+### Observed Local Benchmarks
+| Benchmark | Conditions | Result |
+| :--- | :--- | :--- |
+| **STOMP Fan-Out** (`WebSocketSyncBenchmarkTest`) | 60 concurrent clients sending simultaneously (`3,600` broadcasts, mocked persistence) | 100% delivered (`3,600/3,600`), avg `323.21 ms`, p95 `501.85 ms`, max `541.79 ms` |
+| **Parallel Code Execution** (`ExecutionBenchmarkTest`) | 16 concurrent Python 3 & Node.js runs (local subprocess fallback) | `16/16` succeeded, wall time `334 ms`, `47.90` exec/s, avg `254.3 ms`, p95 `322 ms` |
 
 ---
 
